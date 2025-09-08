@@ -1,0 +1,74 @@
+/** @odoo-module **/
+
+import {registry} from '@web/core/registry';
+import { kanbanView } from '@web/views/kanban/kanban_view';
+import { KanbanController } from '@web/views/kanban/kanban_controller';
+import { useService } from '@web/core/utils/hooks'
+import {  onWillStart} from "@odoo/owl";
+
+class ResPartnerKanbanController extends KanbanController {
+    setup(){
+        super.setup()
+        console.log('inherited kanban view')
+        this.action = useService('action')
+
+        //-- side bar
+        this.orm = useService('orm')
+        onWillStart(async()=>{
+            this.customerLocations = await this.orm.readGroup('res.partner', [], ['state_id'], ['state_id'])
+            console.log(this.customerLocations)
+        })
+    }
+
+
+    selectLocation(state){
+        const id= state[0]
+        const name= state[1]
+        this.model.load({
+            domain: [...this.props.domain, ['state_id', '=', id]],
+            context: this.props.context,
+        });        
+
+    }
+
+    openSalesView(){
+        console.log('sales order here..')
+        this.action.doAction({
+            type:'ir.actions.act_window',
+            name:'Customer Sales',
+            res_model:'sale.order',
+            views:[[false, 'kanban'] , [false,'form']]
+        })
+    }
+
+    openInvoicesView() {
+        this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Customer Invoices',
+            res_model: 'account.move',
+            views: [[false, 'kanban'], [false, 'form']],
+        });
+    }
+
+    openMeetingsView() {
+        this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Customer Meetings',
+            res_model: 'calendar.event',
+            views: [[false, 'kanban'], [false, 'form']],
+        });
+    }
+
+}
+
+
+//sidebar
+ResPartnerKanbanController.template= 'view_inheritance.ResPartnerKanbanView'
+
+
+export const resPartnerKanbanView = {
+    ...kanbanView,
+    Controller: ResPartnerKanbanController
+}
+
+registry.category('views').add('res_partner_kanban_view', resPartnerKanbanView)
